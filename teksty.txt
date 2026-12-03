@@ -10,7 +10,7 @@ tytul-karty: Dla Martyny
 opis: Ogród dla Martyny, czyli Blondi. Wejdź, przewiń i posadź coś od siebie.
 
 # --- 1. Noc: pąk w ciemności ---
-noc: Ciii… coś tu zaraz zakwitnie.
+noc: Ciii, coś tu zaraz zakwitnie
 noc-podpowiedz: dotknij pąka, potem przewiń powoli
 
 # --- 2. Rozkwit o świcie ---
@@ -21,7 +21,7 @@ wnetrze: „Dom to nie miejsce, Domem są ludzie, przy których czujesz spokój,
 wnetrze-podpis: ~ pewna mądra duszyczka
 
 # --- 4. Łąka ---
-laka: Każdy kwiat to jeden nasz wybuch śmiechu. Trochę się ich uzbierało.
+laka: Jesteś moją opoką. I tak, znowu miałaś rację
 
 # --- 5. Finał: sadzenie kwiatów ---
 final-przycisk: Posadź kolejny kwiat
@@ -34,17 +34,17 @@ reset-pytanie: Na pewno? Dotknij jeszcze raz
 # --- Wspomnienia pod motylami ---
 # Każda linia „wspomnienie:” to jeden dymek. Możesz dopisać ich tyle, ile chcesz.
 # Najlepiej działają prawdziwe, Wasze wspomnienia i żarty.
-wspomnienie: Za rozmowy, które miały trwać pięć minut.
-wspomnienie: Za śmiech, przez który ludzie się na nas oglądają.
-wspomnienie: Za każde „dobra, ostatnia rzecz i idę”.
-wspomnienie: Za wygłupy, których nikt poza nami nie łapie.
-wspomnienie: Za szczerość, nawet gdy wolałbym jej nie słyszeć.
-wspomnienie: Za to, że z Tobą nawet nuda jest zabawna.
-wspomnienie: Za to, że jesteś sobą, Blondi. Nie zmieniaj się.
+wspomnienie: Za rozmowy, które miały trwać pięć minut
+wspomnienie: Za to, że zawsze masz rację, nawet kiedy się kłócę
+wspomnienie: Za każdą Twoją radę, która okazała się trafiona
+wspomnienie: Za to, że jesteś moją opoką
+wspomnienie: Za spokój, który przy Tobie czuję
+wspomnienie: Za szczerość, nawet gdy wolałbym jej nie słyszeć
+wspomnienie: Za to, że jesteś sobą, Blondi. Nie zmieniaj się
 
 # --- Ukryta wiadomość ---
 # sekret-prog: po ilu posadzonych kwiatach pokazuje się wiadomość (sama liczba)
 sekret-prog: 10
-sekret-tytul: No proszę, Blondi! Znalazłaś sekret.
+sekret-tytul: No proszę, Blondi! Znalazłaś sekret
 sekret-tekst: Dziesięć kwiatów to dziesięć powodów, dla których cieszę się, że Cię znam. Gdybym chciał wypisać wszystkie, zabrakłoby łąki.
 sekret-podpis: Miłosz
