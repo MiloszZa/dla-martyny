@@ -14,7 +14,7 @@ noc: Wszystko, co piękne, zaczyna się po cichu.
 noc-podpowiedz: dotknij pąka, potem przewiń powoli
 
 # --- 2. Rozkwit o świcie ---
-rozkwit: Prawdziwa przyjaźń rozkwita z każdym wspólnym dniem.
+rozkwit: Nie mogę się doczekać aż Cię zobaczę
 
 # --- 3. Wnętrze róży (najważniejszy napis) ---
 wnetrze: „Dom to nie miejsce, Domem są ludzie, przy których czujesz spokój, zrozumienie i możesz być sobą”
