@@ -58,22 +58,25 @@ export function createMeadow(rng, count) {
   const slots = [0, 0, 0];
   const color = new THREE.Color();
 
-  function add(x, z, planted, time) {
-    const sp = Math.floor(rng() * 3);
+  /* data: zapisany wcześniej kwiat (ten sam gatunek, kolor i kształt po powrocie na stronę) */
+  function add(x, z, planted, time, data) {
+    const sp = data?.sp ?? Math.floor(rng() * 3);
     const f = {
       sp,
       slot: slots[sp]++,
       x, z,
       dist: Math.hypot(x, z),
       y: heightAt(x, z) - 0.02,
-      h: 0.28 + rng() * 0.5,
-      size: 0.75 + rng() * 0.7,
-      yaw: rng() * Math.PI * 2,
-      tilt: 0.15 + rng() * 0.35,
+      h: data?.h ?? 0.28 + rng() * 0.5,
+      size: data?.size ?? 0.75 + rng() * 0.7,
+      yaw: data?.yaw ?? rng() * Math.PI * 2,
+      tilt: data?.tilt ?? 0.15 + rng() * 0.35,
       ph: rng() * 6.28,
       born: planted ? time : -1,
+      c: data?.c ?? SPECIES[sp].colors[Math.floor(rng() * SPECIES[sp].colors.length)],
+      planted: !!(planted || data),
     };
-    blooms[sp].setColorAt(f.slot, color.set(SPECIES[sp].colors[Math.floor(rng() * SPECIES[sp].colors.length)]));
+    blooms[sp].setColorAt(f.slot, color.set(f.c));
     blooms[sp].instanceColor.needsUpdate = true;
     flowers.push(f);
     return f;
@@ -110,7 +113,7 @@ export function createMeadow(rng, count) {
     for (let i = 0; i < flowers.length; i++) {
       const f = flowers[i];
       let g = growAt(f.dist, grow);
-      if (f.born >= 0) g *= easeBack(Math.min(1, (time - f.born) / 1.6));
+      if (f.born >= 0) g *= easeBack(Math.min(1, Math.max(0, (time - f.born) / 1.6)));
       if (g < 0.002) {
         stems.setMatrixAt(i, zero);
         blooms[f.sp].setMatrixAt(f.slot, zero);
@@ -136,12 +139,19 @@ export function createMeadow(rng, count) {
     centers.instanceMatrix.needsUpdate = true;
   }
 
-  function plant(x, z, time) {
+  function plant(x, z, time, data) {
     if (planted >= PLANT_MAX) return false;
     planted++;
-    add(x, z, true, time);
+    add(x, z, !data, time, data);
     return true;
   }
+  const r2 = (v) => Math.round(v * 100) / 100;
+  /* Posadzone kwiaty do zapisania w telefonie. */
+  function plantedData() {
+    return flowers.filter((f) => f.planted).map((f) => ({
+      x: r2(f.x), z: r2(f.z), sp: f.sp, c: f.c, h: r2(f.h), size: r2(f.size), yaw: r2(f.yaw), tilt: r2(f.tilt),
+    }));
+  }
 
-  return { group, update, plant, get planted() { return planted; } };
+  return { group, update, plant, plantedData, get planted() { return planted; }, get full() { return planted >= PLANT_MAX; } };
 }

@@ -7,6 +7,7 @@ import { createMeadow } from './laka.js';
 import { createFireflies } from './swietliki.js';
 import { createTerrain, onPlateau } from './teren.js';
 import { createAnimals } from './zwierzeta.js';
+import { createDandelion } from './dmuchawiec.js';
 
 function mulberry32(a) {
   return () => {
@@ -72,6 +73,9 @@ export async function createStage(canvas, { tier }) {
   const flies = createFireflies(rng, low ? 90 : 170);
   scene.add(flies.object);
 
+  const dandelion = createDandelion(rng, { seeds: low ? 80 : 120 });
+  scene.add(dandelion.group);
+
   let w = 1, h = 1, dpr = 1;
   function resize(width, height, pixelRatio) {
     w = width; h = height; dpr = pixelRatio;
@@ -115,6 +119,7 @@ export async function createStage(canvas, { tier }) {
     grass.update(time, grow, sway);
     meadow.update(time, grow, sway);
     flies.update(time, Math.min(1, Math.max(0, s.flies)), h * dpr * 0.9);
+    dandelion.update(time, THREE.MathUtils.smoothstep(grow, 0.7, 1), h * dpr / Math.tan((camera.fov * Math.PI) / 360) * 0.5, k);
   }
 
   function render() { renderer.render(scene, camera); }
@@ -136,6 +141,32 @@ export async function createStage(canvas, { tier }) {
     if (d > MEADOW_R - 0.3 || !onPlateau(hit.x, hit.z, 0.3)) return false;
     return meadow.plant(hit.x, hit.z, time);
   }
+  /* Dotknięcie w kadrze: px, py w pikselach CSS. Zwraca, co się stało: 'motyl', 'roza', 'kwiat' albo ''. */
+  function tap(px, py, act) {
+    if (act === 'noc' || act === 'rozkwit') { rose.nudge(time); return 'roza'; }
+    if (act === 'laka' || act === 'final') {
+      const i = animals.pick(px, py, camera, w, h, 40);
+      if (i >= 0) { animals.scare(i, time, camera); return 'motyl'; }
+    }
+    if (act === 'final' && plantAt((px / w) * 2 - 1, -(py / h) * 2 + 1)) return 'kwiat';
+    return '';
+  }
+  /* Zdmuchnięcie dmuchawca: nasiona lecą w głąb kadru, w miejscach lądowania wyrastają kwiaty. */
+  const away = new THREE.Vector3();
+  function blow() {
+    away.set(0, 0, 0).sub(camera.position);
+    const spots = dandelion.blow(time, away);
+    let n = 0;
+    for (const sp of spots) if (meadow.plant(sp.x, sp.z, time + sp.delay)) n++;
+    return n;
+  }
+  function restore(list) {
+    for (const d of list) {
+      if (typeof d?.x !== 'number' || typeof d?.z !== 'number' || ![0, 1, 2].includes(d.sp)) continue;
+      if (!onPlateau(d.x, d.z, 0.3)) continue;
+      meadow.plant(d.x, d.z, 0, d);
+    }
+  }
   function plantRandom() {
     for (let i = 0; i < 20; i++) {
       if (plantAt((Math.random() - 0.5) * 1.4, -0.15 - Math.random() * 0.7)) return true;
@@ -156,7 +187,9 @@ export async function createStage(canvas, { tier }) {
   await renderer.compileAsync(scene, camera);
 
   return {
-    update, render, resize, plantAt, plantRandom, ladder,
+    update, render, resize, plantAt, plantRandom, tap, blow, restore, ladder,
+    plantedData: () => meadow.plantedData(),
+    motylNaEkranie: () => animals.firstOnScreen(camera, w, h),
     get planted() { return meadow.planted; },
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, programs: renderer.info.programs?.length }),
     dispose: () => renderer.dispose(),

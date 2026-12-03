@@ -182,6 +182,15 @@ Stara wersja 2D (`garden.js`) zostaje w historii gita; z drzewa plików usuwamy 
 - **Polana realistyczna**: gęsta, zróżnicowana trawa (odcienie, suche końcówki), kwiaty tylko na płaskowyżu.
 - **Zwierzęta**: motyle nad polaną, ptaki szybujące nad doliną.
 
+## Interakcje i teksty (2026-12-03, decyzja właściciela: „dawaj wszystko”)
+
+- Martyna to przyjaciółka („Blondi”): ton przyjacielski; róża zostaje czerwona (wybór właściciela).
+- Wszystkie napisy w `teksty.txt` (wtyczka `teksty.mjs` wstawia je do HTML przy budowaniu; treść zostaje w HTML bez JS).
+- Interakcje: dotknięcie pąka (noc/rozkwit) — drgnięcie i błysk; motyle (łąka/finał) — dymek ze wspomnieniem + ogłoszenie
+  dla czytnika ekranu; przytrzymanie palca (≥450 ms) — dmuchawiec, nasiona sieją 5 kwiatów; ogród zapisany w localStorage;
+  sekret (`<dialog closedby="any">` + obejście dla Safari) po N kwiatach, raz; dźwięk z Web Audio (muzyka, świerszcze, ptaki,
+  efekty), wyłączony domyślnie, ukryty bez Web Audio. Krótkie dotknięcie działa na puszczenie palca, przesunięcie = przewijanie.
+
 ## Zostawione budowniczemu
 
 Dokładny kształt płatka i paleta (strojone na zrzutach), liczby z kolumn „start”, sposób wdrożenia

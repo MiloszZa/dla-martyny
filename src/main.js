@@ -3,6 +3,7 @@ import { makeSpring } from './spring.js';
 import { buildKeys, sampleCues } from './cue.js';
 import { makeGovernor } from './governor.js';
 import { CUES } from './kadry.js';
+import { WSPOMNIENIA, SEKRET_PROG } from 'virtual:teksty';
 
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -12,6 +13,10 @@ const bar = document.querySelector('.postep');
 const canvas = document.getElementById('scena');
 const pauseBtn = document.getElementById('pauza');
 const plantBtn = document.getElementById('posadz');
+const soundBtn = document.getElementById('dzwiek');
+const bubbles = document.querySelector('.dymki');
+const announcer = document.getElementById('ogloszenie');
+const secretDlg = document.getElementById('sekret');
 
 const isPhone = () => innerWidth < 768 || (matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth);
 
@@ -80,6 +85,7 @@ function frame(now) {
   sampleCues(keys, cuePos, ys, state);
   stage.update(state, dt, { sway: reduce || paused ? 0 : 1, timeScale: paused ? 0 : reduce ? 0.15 : 1 });
   stage.render();
+  sound?.setSun(state.sun ?? 0);
   governor.tick(dt);
 }
 requestAnimationFrame(frame);
@@ -103,7 +109,11 @@ addEventListener('resize', () => {
     setSize();
   }, 80);
 });
-document.addEventListener('visibilitychange', () => { last = performance.now(); governor.reset(); });
+document.addEventListener('visibilitychange', () => {
+  last = performance.now();
+  governor.reset();
+  if (document.hidden) sound?.hide(); else sound?.show();
+});
 
 pauseBtn.addEventListener('click', () => {
   paused = !paused;
@@ -111,14 +121,108 @@ pauseBtn.addEventListener('click', () => {
   pauseBtn.textContent = paused ? 'Wznów ruch' : 'Wstrzymaj ruch';
 });
 
+/* ---------- zapis ogrodu w telefonie (zostaje na następną wizytę) ---------- */
+const STORE = 'ogrod-martyny-v1';
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; }
+}
+let saved = load();
+function save() {
+  if (!stage) return;
+  saved = { ...saved, kwiaty: stage.plantedData() };
+  try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* tryb prywatny: ogród po prostu nie zostanie */ }
+}
+function afterPlant() {
+  save();
+  sound?.kwiat();
+  if (!saved.sekret && stage.planted >= SEKRET_PROG) {
+    saved.sekret = true;
+    save();
+    setTimeout(openSecret, 900);
+  }
+}
+
+/* ---------- ukryta wiadomość ---------- */
+function openSecret() {
+  if (secretDlg.open) return;
+  secretDlg.showModal();
+  sound?.sekret();
+}
+// Safari nie zna jeszcze closedby="any": zamykanie dotknięciem poza okienkiem
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  secretDlg.addEventListener('click', (e) => {
+    if (e.target !== secretDlg) return;
+    const r = secretDlg.getBoundingClientRect();
+    const inside = r.top <= e.clientY && e.clientY <= r.bottom && r.left <= e.clientX && e.clientX <= r.right;
+    if (!inside) secretDlg.close();
+  });
+}
+
+/* ---------- dymki ze wspomnieniami ---------- */
+let memoryIx = 0;
+function showMemory(x, y) {
+  const text = WSPOMNIENIA[memoryIx++ % WSPOMNIENIA.length];
+  const b = document.createElement('div');
+  b.className = 'dymek';
+  b.textContent = text;
+  b.style.left = `${Math.min(innerWidth - 100, Math.max(100, x))}px`;
+  b.style.top = `${Math.max(110, y)}px`;
+  bubbles.append(b);
+  b.addEventListener('animationend', () => b.remove(), { once: true });
+  announcer.textContent = text;
+}
+
 plantBtn.addEventListener('click', (e) => {
   e.stopPropagation();
-  stage?.plantRandom();
+  if (stage?.plantRandom()) afterPlant();
 });
 
+/* ---------- dotyk: krótkie dotknięcie = akcja, przytrzymanie w ogrodzie = dmuchawiec.
+   Przesunięcie palca to przewijanie, więc wtedy nic się nie dzieje. ---------- */
+const HOLD_MS = 450;
+let press = null;
+function blowNow() {
+  if (!stage) return;
+  const n = stage.blow();
+  sound?.dmuch();
+  if (n > 0) setTimeout(afterPlant, 1800);
+}
 document.addEventListener('pointerdown', (e) => {
-  if (!stage || currentAct !== 'final' || e.target.closest('button, a')) return;
-  stage.plantAt((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  if (!stage || !e.isPrimary || e.target.closest('button, a, dialog')) return;
+  const p = { x: e.clientX, y: e.clientY, held: false, timer: 0 };
+  if (currentAct === 'final' || currentAct === 'laka') {
+    p.timer = setTimeout(() => { p.held = true; blowNow(); }, HOLD_MS);
+  }
+  press = p;
+});
+document.addEventListener('pointermove', (e) => {
+  if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12) { clearTimeout(press.timer); press = null; }
+});
+document.addEventListener('pointercancel', () => { if (press) clearTimeout(press.timer); press = null; });
+document.addEventListener('pointerup', (e) => {
+  const p = press;
+  press = null;
+  if (!p || !stage) return;
+  clearTimeout(p.timer);
+  if (p.held) return;
+  const what = stage.tap(p.x, p.y, currentAct);
+  if (what === 'kwiat') afterPlant();
+  else if (what === 'motyl') { showMemory(p.x, p.y); sound?.motyl(); }
+  else if (what === 'roza') sound?.roza();
+});
+document.addEventListener('contextmenu', (e) => { if (currentAct === 'final' || currentAct === 'laka') e.preventDefault(); });
+
+/* ---------- dźwięk: moduł ładowany dopiero po pierwszym kliknięciu ---------- */
+let sound = null;
+if (!(window.AudioContext || window.webkitAudioContext)) soundBtn.hidden = true;
+soundBtn.addEventListener('click', async () => {
+  if (!sound) {
+    const { createSound } = await import('./dzwiek.js');
+    sound = createSound();
+  }
+  const on = await sound.toggle();
+  soundBtn.setAttribute('aria-pressed', String(on));
+  soundBtn.textContent = on ? 'Wycisz dźwięk' : 'Włącz dźwięk';
 });
 
 function webgl2() {
@@ -138,6 +242,7 @@ async function boot() {
     const lowerDpr = () => { dpr = Math.max(0.75, dpr - 0.25); setSize(); };
     governor.ladder = s.ladder.map((fn) => () => { if (fn() === 'dpr') lowerDpr(); });
     stage = s;
+    if (Array.isArray(saved.kwiaty)) s.restore(saved.kwiaty);
     setSize();
     spring.snap(scrollY);
     sampleCues(keys, cuePos, scrollY, state);

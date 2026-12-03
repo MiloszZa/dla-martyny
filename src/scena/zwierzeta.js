@@ -84,7 +84,7 @@ export function createAnimals(rng, { butterflies = 12, birds = 9 } = {}) {
   const flies = [];
   for (let i = 0; i < butterflies; i++) {
     bMesh.setColorAt(i, new THREE.Color(palette[i % palette.length]));
-    flies.push({ r: 1.2 + rng() * 3.6, a: rng() * 6.28, sp: 0.25 + rng() * 0.3, h: 0.5 + rng() * 0.8, ph: rng() * 6.28, s: 0.07 + rng() * 0.04 });
+    flies.push({ r: 1.2 + rng() * 3.6, a: rng() * 6.28, sp: 0.25 + rng() * 0.3, h: 0.5 + rng() * 0.8, ph: rng() * 6.28, s: 0.08 + rng() * 0.04, flee: -99, pos: new THREE.Vector3(), vis: 0, dir: new THREE.Vector3() });
   }
   bMesh.frustumCulled = false;
   group.add(bMesh);
@@ -114,8 +114,21 @@ export function createAnimals(rng, { butterflies = 12, birds = 9 } = {}) {
       const r = f.r + Math.sin(time * 0.7 + f.ph) * 0.6;
       p.set(Math.cos(a) * r, f.h + Math.sin(time * 1.9 + f.ph) * 0.18, Math.sin(a) * r);
       e.set(Math.sin(time * 2 + f.ph) * 0.2, -a, 0.15);
+      // spłoszony motyl odlatuje w górę i znika, po chwili wraca na swoją trasę
+      const ft = time - f.flee;
+      let back = 1;
+      if (ft >= 0 && ft < 6) {
+        const out = Math.min(ft, 2.5);
+        p.addScaledVector(f.dir, out * out * 1.6);
+        p.y += out * 1.4;
+        e.y += ft * 3;
+        back = ft < 2.5 ? 1 - ft / 2.5 : Math.min(1, (ft - 4.5) / 1.5);
+        back = Math.max(0, back);
+      }
       q.setFromEuler(e);
-      const s = f.s * show;
+      f.pos.copy(p);
+      f.vis = show * back;
+      const s = f.s * show * back;
       bMesh.setMatrixAt(i, m4.compose(p, q, sc.set(s, s, s)));
     });
     bMesh.instanceMatrix.needsUpdate = true;
@@ -134,5 +147,35 @@ export function createAnimals(rng, { butterflies = 12, birds = 9 } = {}) {
     birdMesh.instanceMatrix.needsUpdate = true;
   }
 
-  return { group, update };
+  /* Najbliższy motyl pod palcem (w promieniu „radius” pikseli) albo -1. */
+  const v = new THREE.Vector3();
+  function pick(px, py, camera, w, h, radius) {
+    let best = -1, bd = radius;
+    flies.forEach((f, i) => {
+      if (f.vis < 0.5) return;
+      v.copy(f.pos).project(camera);
+      if (v.z > 1) return;
+      const d = Math.hypot((v.x * 0.5 + 0.5) * w - px, (-v.y * 0.5 + 0.5) * h - py);
+      if (d < bd) { bd = d; best = i; }
+    });
+    return best;
+  }
+  function scare(i, time, camera) {
+    const f = flies[i];
+    f.flee = time;
+    f.dir.copy(f.pos).sub(camera.position).setY(0).normalize();
+  }
+
+  /* Do testów: pozycja na ekranie pierwszego widocznego motyla. */
+  function firstOnScreen(camera, w, h) {
+    for (const f of flies) {
+      if (f.vis < 0.9) continue;
+      v.copy(f.pos).project(camera);
+      const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
+      if (v.z < 1 && x > 60 && x < w - 60 && y > 120 && y < h - 160) return { x, y };
+    }
+    return null;
+  }
+
+  return { group, update, pick, scare, firstOnScreen };
 }

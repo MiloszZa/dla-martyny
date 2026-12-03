@@ -112,6 +112,7 @@ for (const [nazwa, silnik, opcje, dotyk] of PROFILE) {
     ok((await posadzone(page)) === p0, `${nazwa}: dotyk poza finałem nic nie sadzi`);
 
     await idz(page, 'final', 1, 3000);
+    await uspokoj(page);
     const p1 = await posadzone(page);
     await dotknij(page, dotyk, 0.5, 0.75);
     const p2 = await posadzone(page);
@@ -178,6 +179,96 @@ console.log('\n== Chromium komputer: film ==');
   ok(await widoczny(page, 'wnetrze'), 'po zmianie rozmiaru tekst wnętrza nadal widoczny');
   ok(s6.inside > 0.9, 'po zmianie rozmiaru kamera nadal we wnętrzu róży', `inside=${s6.inside}`);
   ok(z.bledy.length === 0 && z.konsola.length === 0, 'po zmianie rozmiaru brak błędów', [...z.bledy, ...z.konsola].join(' | '));
+  await ctx.close();
+}
+
+/* 8. Interakcje: motyle, dmuchawiec, zapis ogrodu, sekret, dźwięk */
+for (const [nazwa, silnik, opcje, dotyk] of [PROFILE[0], PROFILE[2]]) {
+  console.log(`
+== ${nazwa}: interakcje ==`);
+  const { ctx, page, z } = await otworz(silnik === chromium ? cb : wb, opcje);
+
+  await idz(page, 'noc', 0, 1500);
+  await dotknij(page, dotyk, 0.5, 0.4);
+  ok(true, `${nazwa}: dotknięcie pąka nocą działa bez błędów`);
+
+  await idz(page, 'final', 1, 3500);
+  // motyl: dotknięcie pokazuje dymek ze wspomnieniem
+  let dymek = false;
+  for (let i = 0; i < 12 && !dymek; i++) {
+    const m = await page.evaluate(() => window.__stage.motylNaEkranie());
+    if (m) {
+      const box = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+      await dotknij(page, dotyk, m.x / box.w, m.y / box.h);
+      dymek = await page.evaluate(() => !!document.querySelector('.dymek'));
+    } else await page.waitForTimeout(400);
+  }
+  ok(dymek, `${nazwa}: złapany motyl pokazuje wspomnienie`);
+  const tekstDymka = await page.evaluate(() => document.getElementById('ogloszenie').textContent);
+  ok(tekstDymka.length > 5, `${nazwa}: wspomnienie ogłoszone dla czytnika ekranu`, tekstDymka);
+
+  // dmuchawiec: przytrzymanie sadzi kwiaty
+  const p0 = await posadzone(page);
+  const { w, h } = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+  if (dotyk) {
+    const cdp = silnik === chromium ? await ctx.newCDPSession(page) : null;
+    if (cdp) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: w * 0.3, y: h * 0.7 }] });
+      await page.waitForTimeout(700);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } else {
+      // WebKit w Playwright nie ma długiego dotyku: zdarzenia wskaźnika wprost
+      await page.evaluate(([x, y]) => {
+        const o = { clientX: x, clientY: y, isPrimary: true, pointerId: 1, bubbles: true, pointerType: 'touch' };
+        document.body.dispatchEvent(new PointerEvent('pointerdown', o));
+        return new Promise((r) => setTimeout(() => { document.body.dispatchEvent(new PointerEvent('pointerup', o)); r(); }, 700));
+      }, [w * 0.3, h * 0.7]);
+    }
+  } else {
+    await page.mouse.move(w * 0.3, h * 0.7);
+    await page.mouse.down();
+    await page.waitForTimeout(700);
+    await page.mouse.up();
+  }
+  await page.waitForTimeout(2600);
+  const p1 = await posadzone(page);
+  ok(p1 > p0, `${nazwa}: przytrzymanie zdmuchuje dmuchawiec i sadzi kwiaty`, `było ${p0}, jest ${p1}`);
+
+  // sekret po 10 kwiatach
+  for (let i = 0; i < 20 && (await posadzone(page)) < 10; i++) { await page.click('#posadz'); await page.waitForTimeout(120); }
+  await page.waitForTimeout(1500);
+  ok(await page.evaluate(() => document.getElementById('sekret').open), `${nazwa}: po 10 kwiatach otwiera się sekret`);
+  await page.click('#sekret button');
+  await page.waitForTimeout(300);
+  ok(!(await page.evaluate(() => document.getElementById('sekret').open)), `${nazwa}: sekret zamyka się przyciskiem`);
+
+  // zapis: po odświeżeniu ogród jest taki sam, a sekret się nie powtarza
+  const przed = await posadzone(page);
+  await page.waitForTimeout(500);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(GOTOWE, null, { timeout: 20000 });
+  const po = await posadzone(page);
+  ok(po === przed && po >= 10, `${nazwa}: po odświeżeniu posadzone kwiaty zostają`, `przed ${przed}, po ${po}`);
+  await idz(page, 'final', 1, 2500);
+  await page.click('#posadz');
+  await page.waitForTimeout(1500);
+  ok(!(await page.evaluate(() => document.getElementById('sekret').open)), `${nazwa}: sekret nie wyskakuje drugi raz`);
+
+  // dźwięk
+  const d = page.locator('#dzwiek');
+  if (await d.isHidden()) {
+    ok(true, `${nazwa}: brak Web Audio w tej przeglądarce — przycisk dźwięku ukryty`);
+  } else {
+  await d.click();
+  await page.waitForTimeout(800);
+  const d1 = await d.getAttribute('aria-pressed');
+  await d.click();
+  await page.waitForTimeout(300);
+  const d2 = await d.getAttribute('aria-pressed');
+  ok(d1 === 'true' && d2 === 'false', `${nazwa}: przycisk dźwięku włącza i wycisza`, `${d1} -> ${d2}`);
+  }
+
+  ok(z.bledy.length === 0 && z.konsola.length === 0, `${nazwa}: interakcje bez błędów`, [...z.bledy, ...z.konsola].join(' | '));
   await ctx.close();
 }
 

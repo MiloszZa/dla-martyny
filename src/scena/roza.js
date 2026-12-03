@@ -156,10 +156,15 @@ export function createRose(rng, { drops = 80 } = {}) {
   head.add(glow);
 
   const tmp = new THREE.Vector3();
+  let nudgeAt = -99;
   function update(open, inside, time, sway, sunDir, sunAmt, camera) {
-    if (pet.setOpen(open)) placeDrops();
-    sep.setOpen(open);
-    glow.intensity = inside * 2.2;
+    // dotknięcie pąka: drgnięcie, rozchylenie i błysk, które same zanikają
+    const since = time - nudgeAt;
+    const n = since < 3 ? Math.sin(Math.min(1, since * 4) * Math.PI / 2) * Math.exp(-since * 1.3) : 0;
+    if (pet.setOpen(Math.min(1, open + n * 0.22))) placeDrops();
+    sep.setOpen(Math.min(1, open + n * 0.22));
+    head.rotation.z = Math.sin(since * 18) * 0.05 * n;
+    glow.intensity = inside * 2.2 + n * 1.6;
     petalMat.emissiveIntensity = 0.12 + inside * 0.5;
     sss.uSunView.value.copy(tmp.copy(sunDir).transformDirection(camera.matrixWorldInverse));
     sss.uSss.value = sunAmt;
@@ -168,5 +173,5 @@ export function createRose(rng, { drops = 80 } = {}) {
     head.rotation.y = time * 0.05 * sway;
   }
 
-  return { group, update, halveDrops: () => { dropMesh.count = Math.floor(drops / 2); } };
+  return { group, update, nudge: (t) => { nudgeAt = t; }, halveDrops: () => { dropMesh.count = Math.floor(drops / 2); } };
 }

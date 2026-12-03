@@ -163,6 +163,24 @@ html.js .akt.widoczny .akt__tekst > *:nth-child(3) { transition-delay: .7s; }
 html.js .akt--wnetrze.widoczny .akt__tekst::before,
 html:not(.js) .akt--wnetrze .akt__tekst::before { opacity: 1; }
 
+.motto {
+  margin: 0;
+  max-width: 20ch;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(2rem, 3.4vw + 1rem, 4rem);
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+  text-shadow: var(--cien);
+}
+.motto span { display: inline-block; }
+html.js .akt--wnetrze.widoczny .motto span {
+  animation: litera 1.2s cubic-bezier(.2, .7, .2, 1) both;
+  animation-delay: calc(.1s + var(--i) * .09s);
+}
+html.js .akt--wnetrze:not(.widoczny) .motto span { opacity: 0; }
+
 .imie {
   margin: 0;
   font-style: italic;
@@ -270,17 +288,113 @@ html:not(.scena-gotowa) .sadzenie { display: none; }
 }
 
 html.akt-final { cursor: crosshair; }
+/* długie przytrzymanie palca w ogrodzie: bez zaznaczania tekstu i menu iPhone'a */
+html.akt-final body, html.akt-laka body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+.tylko-czytnik {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Przycisk dźwięku: lustrzane odbicie pauzy po lewej */
+.dzwiek {
+  position: fixed;
+  left: max(.75rem, env(safe-area-inset-left));
+  bottom: max(.75rem, env(safe-area-inset-bottom));
+  z-index: 3;
+  min-height: 2.75rem;
+  padding: .4rem .95rem;
+  font: inherit;
+  font-size: .85rem;
+  color: var(--platek);
+  cursor: pointer;
+  border-radius: 999px;
+  background: rgba(11, 8, 32, .4);
+  border: 1px solid rgba(255, 240, 243, .25);
+  opacity: .75;
+  transition: background-color .2s, border-color .2s, opacity .2s;
+}
+.dzwiek:hover, .dzwiek[aria-pressed="true"] { opacity: 1; border-color: rgba(255, 240, 243, .6); }
+.dzwiek:focus-visible { outline: 2px solid var(--pylek); outline-offset: 3px; }
+html:not(.scena-gotowa) .dzwiek, .dzwiek[hidden] { display: none; }
+
+/* Dymki ze wspomnieniami: pojawiają się tam, gdzie złapano motyla */
+.dymki { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.dymek {
+  position: absolute;
+  max-width: min(17rem, 80vw);
+  padding: .55rem .95rem .6rem;
+  translate: -50% -110%;
+  font-style: italic;
+  font-size: clamp(1.05rem, .6vw + .9rem, 1.3rem);
+  line-height: 1.3;
+  text-align: center;
+  color: var(--platek);
+  text-shadow: var(--cien);
+  background: rgba(11, 8, 32, .5);
+  border: 1px solid rgba(255, 210, 122, .45);
+  border-radius: 1rem;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: dymek 4.2s ease forwards;
+}
+@keyframes dymek {
+  0% { opacity: 0; transform: translateY(.6rem) scale(.96); }
+  10%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-1.2rem); }
+}
+
+/* Ukryta wiadomość */
+.sekret {
+  max-width: min(26rem, calc(100vw - 2rem));
+  padding: 1.8rem 1.6rem 1.5rem;
+  text-align: center;
+  color: var(--platek);
+  background: radial-gradient(120% 90% at 50% 0%, #3a1a3f, #0f0a24 70%);
+  border: 1px solid rgba(255, 210, 122, .5);
+  border-radius: 1.4rem;
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, .55);
+}
+.sekret::backdrop { background: rgba(5, 3, 16, .55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.sekret[open] { animation: sekret .6s cubic-bezier(.2, .8, .2, 1.1); }
+@keyframes sekret { from { opacity: 0; transform: translateY(1rem) scale(.94); } }
+.sekret__znak { margin: 0; font-size: .8rem; letter-spacing: .3em; text-transform: uppercase; color: var(--pylek); }
+.sekret h2 { margin: .4rem 0 .8rem; font-style: italic; font-weight: 400; font-size: clamp(1.6rem, 2vw + 1rem, 2.1rem); }
+.sekret p { line-height: 1.5; font-size: 1.05rem; }
+.sekret .podpis { margin: .2rem 0 1.1rem; }
+.sekret button {
+  min-height: 2.75rem;
+  padding: .45rem 1.4rem;
+  font: inherit;
+  color: var(--platek);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid rgba(255, 240, 243, .6);
+  border-radius: 999px;
+}
+.sekret button:focus-visible { outline: 2px solid var(--pylek); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dymek { animation-name: dymek-cisza; }
+  .sekret[open] { animation: none; }
+  @keyframes dymek-cisza { 0%, 100% { opacity: 0; } 8%, 80% { opacity: 1; } }
+}
 
 /* Niski ekran (telefon poziomo) */
 @media (max-height: 520px) {
   .imie { font-size: clamp(3rem, 22svh, 6rem); }
+  .motto { font-size: 1.6rem; max-width: 34ch; }
   .cytat { font-size: 1.5rem; max-width: 30ch; }
   .zyczenie { font-size: 1.1rem; max-width: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html.js .akt__tekst > * { transform: none; transition: opacity .3s linear; }
-  html.js .akt.widoczny .imie span { animation: none; }
+  html.js .akt.widoczny .imie span, html.js .akt.widoczny .motto span { animation: none; }
+  html.js .akt--wnetrze:not(.widoczny) .motto span { opacity: 1; }
   .wskazowka::after { animation: none; transform: none; }
   .plakat, #scena { transition: none; }
 }
