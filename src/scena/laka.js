@@ -91,6 +91,8 @@ export function createMeadow(rng, count) {
     } while (!onPlateau(x, z, 0.4) && ++tries < 20);
     add(x, z, false, 0);
   }
+  const baseCount = flowers.length;
+  const baseSlots = [...slots];
   // wolne miejsca w puli: niewidoczne do posadzenia
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   for (let i = 0; i < cap; i++) {
@@ -153,5 +155,18 @@ export function createMeadow(rng, count) {
     }));
   }
 
-  return { group, update, plant, plantedData, get planted() { return planted; }, get full() { return planted >= PLANT_MAX; } };
+  /* Usuwa wszystko, co posadziła Martyna; zostaje łąka z początku. */
+  function reset() {
+    for (let i = baseCount; i < flowers.length; i++) {
+      const f = flowers[i];
+      stems.setMatrixAt(i, zero);
+      blooms[f.sp].setMatrixAt(f.slot, zero);
+      if (f.sp === 0) centers.setMatrixAt(f.slot, zero);
+    }
+    flowers.length = baseCount;
+    slots.splice(0, 3, ...baseSlots);
+    planted = 0;
+  }
+
+  return { group, update, plant, plantedData, reset, get planted() { return planted; }, get full() { return planted >= PLANT_MAX; } };
 }

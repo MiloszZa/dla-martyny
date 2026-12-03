@@ -27,6 +27,9 @@ laka: Każdy kwiat to jeden nasz wspólny śmiech.
 final-przycisk: Posadź kolejny kwiat
 final-podpowiedz: dotknij ziemi · złap motyla
 final-podpowiedz-2: przytrzymaj palec, by zdmuchnąć dmuchawiec
+reset-przycisk: Zacznij ogród od nowa
+# reset-pytanie: pokazuje się po pierwszym dotknięciu, żeby nie skasować ogrodu przez przypadek
+reset-pytanie: Na pewno? Dotknij jeszcze raz
 
 # --- Wspomnienia pod motylami ---
 # Każda linia „wspomnienie:” to jeden dymek. Możesz dopisać ich tyle, ile chcesz.

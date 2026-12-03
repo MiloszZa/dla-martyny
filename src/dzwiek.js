@@ -171,6 +171,7 @@ export function createSound() {
   let on = false;
   return {
     get on() { return on; },
+    get running() { return ctx.state === 'running'; },
     async toggle() {
       on = !on;
       if (on) {
@@ -191,7 +192,7 @@ export function createSound() {
       ramp(birds.gain, Math.max(0, (s - 0.35) / 0.65), 1.2);
     },
     hide() { if (on) ctx.suspend(); },
-    show() { if (on) ctx.resume(); },
+    show() { if (on) return ctx.resume(); },
     // efekty interakcji
     kwiat() { if (!on) return; const t = ctx.currentTime; bell(hz(84), t, 0.1, 1.4); bell(hz(91), t + 0.09, 0.08, 1.6); },
     motyl() { if (!on) return; const t = ctx.currentTime; [88, 91, 96].forEach((n, k) => bell(hz(n), t + k * 0.06, 0.06, 0.9)); },

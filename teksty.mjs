@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 const PLIK = resolve(process.cwd(), 'teksty.txt');
 const WYMAGANE = [
   'tytul-karty', 'opis', 'noc', 'noc-podpowiedz', 'rozkwit', 'wnetrze', 'wnetrze-podpis', 'laka',
-  'final-przycisk', 'final-podpowiedz', 'final-podpowiedz-2', 'sekret-prog', 'sekret-tytul', 'sekret-tekst', 'sekret-podpis',
+  'final-przycisk', 'final-podpowiedz', 'final-podpowiedz-2', 'reset-przycisk', 'reset-pytanie', 'sekret-prog', 'sekret-tytul', 'sekret-tekst', 'sekret-podpis',
 ];
 
 export function wczytajTeksty(plik = PLIK) {

@@ -189,6 +189,7 @@ export async function createStage(canvas, { tier }) {
   return {
     update, render, resize, plantAt, plantRandom, tap, blow, restore, ladder,
     plantedData: () => meadow.plantedData(),
+    reset: () => meadow.reset(),
     motylNaEkranie: () => animals.firstOnScreen(camera, w, h),
     get planted() { return meadow.planted; },
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, programs: renderer.info.programs?.length }),

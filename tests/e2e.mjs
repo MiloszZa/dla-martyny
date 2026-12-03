@@ -204,6 +204,19 @@ for (const [nazwa, silnik, opcje, dotyk] of [PROFILE[0], PROFILE[2]]) {
     } else await page.waitForTimeout(400);
   }
   ok(dymek, `${nazwa}: złapany motyl pokazuje wspomnienie`);
+  // dymek przy samej krawędzi ekranu (motyl złapany z boku) mieści się cały
+  const brzegi = await page.evaluate(async () => {
+    const wyniki = [];
+    for (const [x, y] of [[4, 300], [innerWidth - 4, 300], [innerWidth / 2, 20]]) {
+      document.querySelectorAll('.dymek').forEach((d) => d.remove());
+      window.__dymek(x, y);
+      await new Promise((r) => setTimeout(r, 700));
+      const r = document.querySelector('.dymek').getBoundingClientRect();
+      wyniki.push(r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight ? 'ok' : `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)}`);
+    }
+    return wyniki;
+  });
+  ok(brzegi.every((x) => x === 'ok'), `${nazwa}: dymek przy krawędzi ekranu nie jest ucinany`, brzegi.join(' '));
   const tekstDymka = await page.evaluate(() => document.getElementById('ogloszenie').textContent);
   ok(tekstDymka.length > 5, `${nazwa}: wspomnienie ogłoszone dla czytnika ekranu`, tekstDymka);
 
@@ -259,14 +272,30 @@ for (const [nazwa, silnik, opcje, dotyk] of [PROFILE[0], PROFILE[2]]) {
   if (await d.isHidden()) {
     ok(true, `${nazwa}: brak Web Audio w tej przeglądarce — przycisk dźwięku ukryty`);
   } else {
+  const d0 = await d.getAttribute('aria-pressed');
+  ok(d0 === 'true', `${nazwa}: muzyka gra sama po pierwszym dotknięciu strony`, d0);
   await d.click();
   await page.waitForTimeout(800);
   const d1 = await d.getAttribute('aria-pressed');
   await d.click();
   await page.waitForTimeout(300);
   const d2 = await d.getAttribute('aria-pressed');
-  ok(d1 === 'true' && d2 === 'false', `${nazwa}: przycisk dźwięku włącza i wycisza`, `${d1} -> ${d2}`);
+  ok(d1 === 'false' && d2 === 'true', `${nazwa}: przycisk dźwięku wycisza i włącza`, `${d0} -> ${d1} -> ${d2}`);
   }
+
+  // ogród od nowa: dwa dotknięcia usuwają posadzone kwiaty i zapis
+  const r = page.locator('#od-nowa');
+  ok(await r.isVisible(), `${nazwa}: widać przycisk „od nowa”, gdy są posadzone kwiaty`);
+  await r.click();
+  await page.waitForTimeout(200);
+  const poJednym = await posadzone(page);
+  await r.click();
+  await page.waitForTimeout(400);
+  const poDwoch = await posadzone(page);
+  ok(poJednym > 0 && poDwoch === 0 && (await r.isHidden()), `${nazwa}: „od nowa” pyta raz, potem czyści ogród`, `${poJednym} -> ${poDwoch}`);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(GOTOWE, null, { timeout: 20000 });
+  ok((await posadzone(page)) === 0, `${nazwa}: po odświeżeniu ogród dalej pusty`);
 
   ok(z.bledy.length === 0 && z.konsola.length === 0, `${nazwa}: interakcje bez błędów`, [...z.bledy, ...z.konsola].join(' | '));
   await ctx.close();

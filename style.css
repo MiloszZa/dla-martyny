@@ -321,13 +321,35 @@ html.akt-final body, html.akt-laka body { -webkit-user-select: none; user-select
 .dzwiek:focus-visible { outline: 2px solid var(--pylek); outline-offset: 3px; }
 html:not(.scena-gotowa) .dzwiek, .dzwiek[hidden] { display: none; }
 
+.od-nowa {
+  pointer-events: auto;
+  min-height: 2.75rem;
+  padding: .3rem .9rem;
+  font: inherit;
+  font-size: .9rem;
+  font-style: italic;
+  color: var(--platek);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  opacity: .7;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  text-shadow: var(--cien);
+}
+.od-nowa:hover, .od-nowa[data-pyta] { opacity: 1; }
+.od-nowa[data-pyta] { color: var(--pylek); }
+.od-nowa:focus-visible { outline: 2px solid var(--pylek); outline-offset: 3px; border-radius: .5rem; }
+.od-nowa[hidden] { display: inline-block; visibility: hidden; } /* miejsce zarezerwowane: napisy nie skaczą pod palcem */
+
 /* Dymki ze wspomnieniami: pojawiają się tam, gdzie złapano motyla */
 .dymki { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
 .dymek {
   position: absolute;
-  max-width: min(17rem, 80vw);
+  width: max-content;
+  max-width: min(17rem, calc(100vw - 2rem));
   padding: .55rem .95rem .6rem;
-  translate: -50% -110%;
+  translate: -50% -100%;
   font-style: italic;
   font-size: clamp(1.05rem, .6vw + .9rem, 1.3rem);
   line-height: 1.3;

@@ -4,6 +4,7 @@ import { buildKeys, sampleCues } from './cue.js';
 import { makeGovernor } from './governor.js';
 import { CUES } from './kadry.js';
 import { WSPOMNIENIA, SEKRET_PROG } from 'virtual:teksty';
+import { createSound } from './dzwiek.js';
 
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17,6 +18,7 @@ const soundBtn = document.getElementById('dzwiek');
 const bubbles = document.querySelector('.dymki');
 const announcer = document.getElementById('ogloszenie');
 const secretDlg = document.getElementById('sekret');
+const resetBtn = document.getElementById('od-nowa');
 
 const isPhone = () => innerWidth < 768 || (matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth);
 
@@ -134,6 +136,7 @@ function save() {
 }
 function afterPlant() {
   save();
+  resetBtn.hidden = !stage.planted;
   sound?.kwiat();
   if (!saved.sekret && stage.planted >= SEKRET_PROG) {
     saved.sekret = true;
@@ -165,9 +168,12 @@ function showMemory(x, y) {
   const b = document.createElement('div');
   b.className = 'dymek';
   b.textContent = text;
-  b.style.left = `${Math.min(innerWidth - 100, Math.max(100, x))}px`;
-  b.style.top = `${Math.max(110, y)}px`;
   bubbles.append(b);
+  // dymek stoi nad miejscem złapania, ale zawsze cały na ekranie (także przy krawędzi telefonu)
+  const M = 12;
+  const w = b.offsetWidth, h = b.offsetHeight;
+  b.style.left = `${Math.min(innerWidth - M - w / 2, Math.max(M + w / 2, x))}px`;
+  b.style.top = `${Math.min(innerHeight - M, Math.max(M + h + 24, y - 16))}px`;
   b.addEventListener('animationend', () => b.remove(), { once: true });
   announcer.textContent = text;
 }
@@ -212,17 +218,71 @@ document.addEventListener('pointerup', (e) => {
 });
 document.addEventListener('contextmenu', (e) => { if (currentAct === 'final' || currentAct === 'laka') e.preventDefault(); });
 
-/* ---------- dźwięk: moduł ładowany dopiero po pierwszym kliknięciu ---------- */
+/* ---------- dźwięk: gra od pierwszego dotknięcia strony.
+   Przeglądarki (zwłaszcza Safari na iPhonie) nie pozwalają zagrać, zanim osoba czegoś dotknie,
+   więc dźwięk startuje przy pierwszym dotknięciu/kliknięciu/klawiszu. Wyciszenie jest zapamiętane. ---------- */
+const MUTE = 'ogrod-martyny-cisza';
 let sound = null;
-if (!(window.AudioContext || window.webkitAudioContext)) soundBtn.hidden = true;
-soundBtn.addEventListener('click', async () => {
-  if (!sound) {
-    const { createSound } = await import('./dzwiek.js');
-    sound = createSound();
-  }
-  const on = await sound.toggle();
+let muted = false;
+try { muted = localStorage.getItem(MUTE) === '1'; } catch { /* brak zapisu */ }
+const hasAudio = !!(window.AudioContext || window.webkitAudioContext);
+function showSoundState() {
+  const on = !!sound?.on;
   soundBtn.setAttribute('aria-pressed', String(on));
   soundBtn.textContent = on ? 'Wycisz dźwięk' : 'Włącz dźwięk';
+}
+function ensureSound() {
+  if (!sound) { try { sound = createSound(); } catch { soundBtn.hidden = true; return null; } }
+  return sound;
+}
+if (!hasAudio) soundBtn.hidden = true;
+showSoundState();
+const UNLOCK = ['pointerup', 'touchend', 'click', 'keydown'];
+const stopUnlock = () => UNLOCK.forEach((t) => document.removeEventListener(t, unlock, true));
+function unlock(e) {
+  if (e.target === soundBtn) return; // przycisk obsługuje się sam
+  if (muted) { stopUnlock(); return; }
+  const s = ensureSound();
+  if (!s) { stopUnlock(); return; }
+  // przesunięcie palca (przewijanie) Safari nie liczy jako zgody na dźwięk — wtedy próbujemy przy następnym dotknięciu
+  if (s.on && s.running) { stopUnlock(); return; }
+  (s.on ? s.show() : s.toggle())?.then(() => { if (s.running) stopUnlock(); showSoundState(); }).catch(() => {});
+  showSoundState();
+}
+if (hasAudio) UNLOCK.forEach((t) => document.addEventListener(t, unlock, true));
+soundBtn.addEventListener('click', () => {
+  stopUnlock();
+  const s = ensureSound();
+  if (!s) return;
+  const p = s.toggle();
+  muted = !s.on;
+  try { localStorage.setItem(MUTE, muted ? '1' : '0'); } catch { /* brak zapisu */ }
+  showSoundState();
+  p.then(showSoundState);
+});
+
+/* ---------- ogród od nowa: dwa dotknięcia, żeby nie skasować przez przypadek ---------- */
+const resetLabel = resetBtn.textContent;
+let resetTimer = 0;
+resetBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!stage) return;
+  if (!resetBtn.dataset.pyta) {
+    resetBtn.dataset.pyta = '1';
+    resetBtn.textContent = resetBtn.dataset.pytanie;
+    resetTimer = setTimeout(() => { delete resetBtn.dataset.pyta; resetBtn.textContent = resetLabel; }, 6000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  delete resetBtn.dataset.pyta;
+  resetBtn.textContent = resetLabel;
+  stage.reset();
+  saved = {};
+  try { localStorage.removeItem(STORE); } catch { /* brak zapisu */ }
+  resetBtn.hidden = true;
+  announcer.textContent = 'Ogród zaczyna się od nowa.';
+  sound?.roza();
+  plantBtn.focus();
 });
 
 function webgl2() {
@@ -243,6 +303,7 @@ async function boot() {
     governor.ladder = s.ladder.map((fn) => () => { if (fn() === 'dpr') lowerDpr(); });
     stage = s;
     if (Array.isArray(saved.kwiaty)) s.restore(saved.kwiaty);
+    resetBtn.hidden = !s.planted;
     setSize();
     spring.snap(scrollY);
     sampleCues(keys, cuePos, scrollY, state);
@@ -251,6 +312,7 @@ async function boot() {
     requestAnimationFrame(() => root.classList.add('scena-gotowa'));
     window.__stage = s;
     window.__state = state;
+    window.__dymek = showMemory;
   } catch (err) {
     console.warn('Scena 3D niedostępna:', err);
     root.classList.add('bez-3d');
