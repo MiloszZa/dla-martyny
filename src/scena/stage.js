@@ -127,8 +127,13 @@ export async function createStage(canvas, { tier }) {
     ndc.set(x, y);
     ray.setFromCamera(ndc, camera);
     if (!ray.ray.intersectPlane(plane, hit)) return false;
-    const d = Math.hypot(hit.x, hit.z);
-    if (d < 0.6 || d > MEADOW_R - 0.3 || !onPlateau(hit.x, hit.z, 0.3)) return false;
+    let d = Math.hypot(hit.x, hit.z);
+    // dotknięcie tuż przy róży: kwiat wyrasta obok, a nie w jej łodydze
+    if (d < 0.6) {
+      const k = 0.6 / Math.max(d, 1e-3);
+      hit.x = d < 1e-3 ? 0.6 : hit.x * k; hit.z *= k; d = 0.6;
+    }
+    if (d > MEADOW_R - 0.3 || !onPlateau(hit.x, hit.z, 0.3)) return false;
     return meadow.plant(hit.x, hit.z, time);
   }
   function plantRandom() {
