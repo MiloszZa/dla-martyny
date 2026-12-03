@@ -173,6 +173,15 @@ Stara wersja 2D (`garden.js`) zostaje w historii gita; z drzewa plików usuwamy 
 - **Obraz zastępczy** generowany na końcu z gotowej sceny (po akceptacji tekstów), zrzutem z Playwrighta; do tego czasu gradient CSS.
 - **Sonda** `sonda-webgl.js` istnieje w skillu: `C:\Users\zawad\.claude\skills\kinowe-strony-3d\scripts\`.
 
+## Zmiany właściciela (2026-12-03, po pierwszym podglądzie)
+
+- Kwiaty mają być **super realistyczne** (nie kanciaste), z **kroplami rosy**. Wybrana droga: grafika z kodu (0 zł), nie nagranie AI.
+- W tle **piękne, wyraźne góry** i **wschód słońca**: film idzie od nocy (pąk) do złotego świtu (łąka).
+- Miejsce akcji: **skarpa/półka górska z najpiękniejszym widokiem** — róża i polana na płaskowyżu, przed nią krawędź
+  i spadek w dolinę z mgłą, za doliną pasma gór (najdalsze z czapami śniegu), słońce wschodzi nad nimi.
+- **Polana realistyczna**: gęsta, zróżnicowana trawa (odcienie, suche końcówki), kwiaty tylko na płaskowyżu.
+- **Zwierzęta**: motyle nad polaną, ptaki szybujące nad doliną.
+
 ## Zostawione budowniczemu
 
 Dokładny kształt płatka i paleta (strojone na zrzutach), liczby z kolumn „start”, sposób wdrożenia

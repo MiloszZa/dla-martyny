@@ -85,9 +85,23 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 let resizeT = 0;
+let lastW = innerWidth;
+let ratio = scrollY / maxScroll;
+addEventListener('scroll', () => { ratio = scrollY / maxScroll; }, { passive: true });
 addEventListener('resize', () => {
   clearTimeout(resizeT);
-  resizeT = setTimeout(() => { measure(); updateDom(scrollY); setSize(); }, 80);
+  resizeT = setTimeout(() => {
+    measure();
+    // obrót telefonu / zmiana szerokości: zostań w tym samym miejscu filmu.
+    // Sama zmiana wysokości (pasek adresu Safari) niczego nie przewija.
+    if (innerWidth !== lastW) {
+      lastW = innerWidth;
+      scrollTo(0, Math.round(ratio * maxScroll));
+      spring.snap(scrollY);
+    }
+    updateDom(scrollY);
+    setSize();
+  }, 80);
 });
 document.addEventListener('visibilitychange', () => { last = performance.now(); governor.reset(); });
 

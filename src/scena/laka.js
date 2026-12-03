@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createPetals, rosePetals } from './platek.js';
 import { MEADOW_R, growAt } from './trawa.js';
+import { onPlateau, heightAt } from './teren.js';
 
 const PLANT_MAX = 60;
 
@@ -25,9 +26,9 @@ function bloomGeometry(id, rng) {
       tc: 0.08, to: 0.08, cc: 0.06, co: 0.06, kc: 0.08, ko: 0.08, d: 0, span: 1, col: W, edge: 0.4, seed: rng(),
     }));
   } else {
-    list = rosePetals({ rings: 3, scale: 0.28, palette: ['#5a5a5a', '#d0d0d0', '#ffffff'], seed: rng });
+    list = rosePetals({ rings: 2, scale: 0.28, palette: ['#5a5a5a', '#d0d0d0', '#ffffff'], seed: rng });
   }
-  const p = createPetals(list, 3, 4);
+  const p = createPetals(list, 4, 5);
   p.setOpen(id === 'rozyczka' ? 0.8 : 1);
   return p.geometry;
 }
@@ -64,6 +65,7 @@ export function createMeadow(rng, count) {
       slot: slots[sp]++,
       x, z,
       dist: Math.hypot(x, z),
+      y: heightAt(x, z) - 0.02,
       h: 0.28 + rng() * 0.5,
       size: 0.75 + rng() * 0.7,
       yaw: rng() * Math.PI * 2,
@@ -78,9 +80,13 @@ export function createMeadow(rng, count) {
   }
 
   for (let i = 0; i < count; i++) {
-    const r = 0.7 + Math.sqrt(rng()) * (MEADOW_R - 1.2);
-    const a = rng() * Math.PI * 2;
-    add(Math.cos(a) * r, Math.sin(a) * r, false, 0);
+    let x, z, tries = 0;
+    do {
+      const r = 0.7 + Math.sqrt(rng()) * (MEADOW_R - 1.2);
+      const a = rng() * Math.PI * 2;
+      x = Math.cos(a) * r; z = Math.sin(a) * r;
+    } while (!onPlateau(x, z, 0.4) && ++tries < 20);
+    add(x, z, false, 0);
   }
   // wolne miejsca w puli: niewidoczne do posadzenia
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -113,7 +119,7 @@ export function createMeadow(rng, count) {
       }
       e.set(Math.sin(time * 1.1 + f.ph) * 0.06 * sway, f.yaw, Math.cos(time * 0.9 + f.ph) * 0.06 * sway);
       q.setFromEuler(e);
-      pos.set(f.x, 0, f.z);
+      pos.set(f.x, f.y, f.z);
       stems.setMatrixAt(i, m4.compose(pos, q, sc.set(1, f.h * g, 1)));
       top.set(0, f.h * g, 0).applyQuaternion(q).add(pos);
       qt.setFromAxisAngle(X, f.tilt);

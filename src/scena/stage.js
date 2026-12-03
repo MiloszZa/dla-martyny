@@ -1,9 +1,12 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createRose, HEAD_Y } from './roza.js';
 import { createSky, MOON_DIR } from './niebo.js';
 import { createGrass, MEADOW_R } from './trawa.js';
 import { createMeadow } from './laka.js';
 import { createFireflies } from './swietliki.js';
+import { createTerrain, onPlateau } from './teren.js';
+import { createAnimals } from './zwierzeta.js';
 
 function mulberry32(a) {
   return () => {
@@ -19,39 +22,51 @@ export async function createStage(canvas, { tier }) {
   const low = tier !== 'desktop';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.0;
   renderer.setClearColor('#05040f');
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2('#3a1740', 0.034);
+  scene.fog = new THREE.FogExp2('#3a1740', 0.011);
   const camera = new THREE.PerspectiveCamera(35, 1, 0.03, 200);
 
   const rng = mulberry32(20261203);
 
-  scene.add(new THREE.HemisphereLight('#5a4a9a', '#1a0c1c', 0.9));
+  // odbicia z „pokoju” wygenerowanego w kodzie (bez pliku HDR) — krople rosy łapią w nich blask
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  room.dispose();
+  pmrem.dispose();
+
+  const hemi = new THREE.HemisphereLight('#5a4a9a', '#1a0c1c', 0.9);
+  scene.add(hemi);
   const moon = new THREE.DirectionalLight('#d4dcff', 2.2);
   moon.position.copy(MOON_DIR).multiplyScalar(10);
   scene.add(moon);
+  const sunLight = new THREE.DirectionalLight('#ffb070', 0);
+  scene.add(sunLight);
   const rim = new THREE.DirectionalLight('#ff7aa0', 0.9);
   rim.position.set(3, 2, 6);
   scene.add(rim);
+  const C = (x) => new THREE.Color(x);
+  const HEMI = { skyN: C('#5a4a9a'), skyD: C('#ffd2b0'), gndN: C('#1a0c1c'), gndD: C('#4a3020') };
+  const SUNC = { low: C('#ff8a4a'), high: C('#ffd9a8') };
 
   const sky = createSky(rng, low ? 450 : 900);
   scene.add(sky.group);
 
-  const ground = new THREE.Mesh(
-    new THREE.CircleGeometry(56, 48).rotateX(-Math.PI / 2),
-    new THREE.MeshLambertMaterial({ color: '#0e0a18' }),
-  );
-  scene.add(ground);
+  const terrain = createTerrain(rng, low ? { near: 64, trees: 260, stones: 24 } : { near: 100, trees: 700, stones: 40 });
+  scene.add(terrain);
+  const animals = createAnimals(rng, { butterflies: low ? 8 : 14, birds: 9 });
+  scene.add(animals.group);
 
-  const rose = createRose(rng);
+  const rose = createRose(rng, { drops: low ? 50 : 90 });
   scene.add(rose.group);
 
-  const grass = createGrass(rng, low ? 2600 : 6500);
+  const grass = createGrass(rng, low ? 2000 : 7500);
   scene.add(grass.object);
 
-  const meadow = createMeadow(rng, low ? 170 : 260);
+  const meadow = createMeadow(rng, low ? 120 : 240);
   scene.add(meadow.group);
 
   const flies = createFireflies(rng, low ? 90 : 170);
@@ -81,8 +96,22 @@ export async function createStage(canvas, { tier }) {
     const open = Math.min(1, Math.max(0, s.open));
     const inside = Math.min(1, Math.max(0, s.inside));
     const grow = Math.min(1, Math.max(0, s.grow));
-    rose.update(open, inside, time, sway);
-    sky.update(time, inside, dpr);
+    const sun = Math.min(1, Math.max(0, s.sun ?? 0));
+    const { sunDir, fog } = sky.update(time, inside, dpr, sun, s.camAng);
+    scene.fog.color.copy(fog);
+    const k = THREE.MathUtils.smoothstep(sun, 0.05, 0.8);
+    sunLight.position.copy(sunDir).multiplyScalar(10);
+    sunLight.intensity = k * 2.3;
+    sunLight.color.copy(SUNC.low).lerp(SUNC.high, sun * sun);
+    moon.intensity = 1.3 * (1 - k);
+    rim.intensity = 0.9 * (1 - k * 0.7);
+    hemi.color.copy(HEMI.skyN).lerp(HEMI.skyD, k);
+    hemi.groundColor.copy(HEMI.gndN).lerp(HEMI.gndD, k);
+    hemi.intensity = 0.5 + k * 0.7;
+    terrain.userData.setDay(k);
+    grass.object.material.color.setScalar(0.45 + 0.55 * k);
+    rose.update(open, inside, time, sway, sunDir, k, camera);
+    animals.update(time, THREE.MathUtils.smoothstep(grow, 0.5, 0.95), k);
     grass.update(time, grow, sway);
     meadow.update(time, grow, sway);
     flies.update(time, Math.min(1, Math.max(0, s.flies)), h * dpr * 0.9);
@@ -99,7 +128,7 @@ export async function createStage(canvas, { tier }) {
     ray.setFromCamera(ndc, camera);
     if (!ray.ray.intersectPlane(plane, hit)) return false;
     const d = Math.hypot(hit.x, hit.z);
-    if (d < 0.6 || d > MEADOW_R - 0.3) return false;
+    if (d < 0.6 || d > MEADOW_R - 0.3 || !onPlateau(hit.x, hit.z, 0.3)) return false;
     return meadow.plant(hit.x, hit.z, time);
   }
   function plantRandom() {
@@ -113,7 +142,7 @@ export async function createStage(canvas, { tier }) {
   const ladder = [
     () => grass.halve(),
     () => 'dpr',
-    () => flies.halve(),
+    () => { flies.halve(); rose.halveDrops(); },
     () => 'dpr',
   ];
 

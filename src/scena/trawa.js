@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { onPlateau, heightAt } from './teren.js';
 
 export const MEADOW_R = 11;
 
@@ -9,7 +10,7 @@ export function createGrass(rng, count) {
   const p = blade.attributes.position;
   const col = new Float32Array(p.count * 3);
   const lo = new THREE.Color('#081a10');
-  const hi = new THREE.Color('#3f7a45');
+  const hi = new THREE.Color('#5a8f45');
   const c = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i);
@@ -43,14 +44,22 @@ export function createGrass(rng, count) {
   const s = new THREE.Vector3();
   const v = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
+  // odcienie trawy: świeża zieleń, oliwka, przesuszone końcówki
+  const tints = ['#ffffff', '#d8f0a0', '#c8c27a', '#e8ffd0', '#b0c890'].map((h) => new THREE.Color(h));
   for (let i = 0; i < count; i++) {
-    const r = 0.25 + Math.sqrt(rng()) * MEADOW_R;
-    const a = rng() * Math.PI * 2;
-    v.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-    q.setFromAxisAngle(up, rng() * Math.PI);
-    const h = 0.14 + rng() * 0.26;
-    s.set(0.8 + rng() * 0.6, h, 1);
+    let x, z, tries = 0;
+    do {
+      const r = 0.25 + Math.sqrt(rng()) * MEADOW_R;
+      const a = rng() * Math.PI * 2;
+      x = Math.cos(a) * r; z = Math.sin(a) * r;
+    } while (!onPlateau(x, z, 0.1) && ++tries < 20);
+    v.set(x, heightAt(x, z) - 0.02, z);
+    // lekkie przechylenie źdźbła w losową stronę
+    q.setFromEuler(new THREE.Euler((rng() - 0.5) * 0.35, rng() * Math.PI, (rng() - 0.5) * 0.35));
+    const h = 0.12 + rng() * rng() * 0.38;
+    s.set(0.7 + rng() * 0.7, h, 1);
     mesh.setMatrixAt(i, m.compose(v, q, s));
+    mesh.setColorAt(i, tints[Math.floor(rng() * tints.length)]);
   }
   mesh.frustumCulled = false;
   return {

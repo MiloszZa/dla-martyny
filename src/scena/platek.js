@@ -23,16 +23,21 @@ export function createPetals(petals, segU = 10, segV = 14) {
   const per = nu * nv;
   const pos = new Float32Array(petals.length * per * 3);
   const col = new Float32Array(petals.length * per * 3);
+  const uvs = new Float32Array(petals.length * per * 2);
+  // więcej rzędów przy czubku: gładki, okrągły brzeg zamiast kanciastego
+  const vAt = (j) => 1 - Math.pow(1 - j / segV, 1.35);
   const idx = [];
   const c = new THREE.Color();
 
   petals.forEach((p, k) => {
     const o = k * per;
     for (let j = 0; j < nv; j++) {
-      const v = j / segV;
+      const v = vAt(j);
       for (let i = 0; i < nu; i++) {
         const u = i / segU - 0.5;
         const n = o + j * nu + i;
+        uvs[n * 2] = u + 0.5;
+        uvs[n * 2 + 1] = v;
         // kolor: ciemna nasada → środek → jasny brzeg (mocniej przy krawędzi bocznej i czubku)
         c.copy(p.col[0]).lerp(p.col[1], smooth(0, 0.55, v));
         const rim = Math.max(smooth(0.62, 1, v), smooth(0.3, 0.5, Math.abs(u)) * smooth(0.2, 0.8, v) * 0.6);
@@ -51,6 +56,7 @@ export function createPetals(petals, segU = 10, segV = 14) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geometry.setIndex(idx);
 
   let last = -1;
@@ -68,9 +74,13 @@ export function createPetals(petals, segU = 10, segV = 14) {
       const ca = Math.cos(p.a), sa = Math.sin(p.a);
       const base = k * per;
       for (let j = 0; j < nv; j++) {
-        const v = j / segV;
-        // obrys płatka: wąska nasada, najszerzej ok. 65%, zaokrąglony czubek
-        const half = p.W * 0.5 * Math.pow(Math.sin(Math.PI * Math.min(1, v * 0.86 + 0.14)), 0.55) * (0.35 + 0.65 * smooth(0, 0.55, v));
+        const v = vAt(j);
+        // obrys płatka róży: wąska nasada, najszerszy w 3/4 długości, szeroki zaokrąglony szczyt
+        // (superelipsa, nie szpic)
+        const cap = 0.74;
+        const half = p.W * 0.5 * (v < cap
+          ? 0.22 + 0.78 * Math.sin((Math.PI / 2) * (v / cap))
+          : Math.pow(Math.max(0, 1 - ((v - cap) / (1 - cap)) ** 3), 1 / 3) * 0.9 + 0.1 * (1 - v) / (1 - cap));
         for (let i = 0; i < nu; i++) {
           const u = (i / segU - 0.5) * 2; // -1..1
           // płatek owinięty po łuku okręgu o promieniu „cup” (nie przecina się sam ze sobą)
@@ -79,8 +89,10 @@ export function createPetals(petals, segU = 10, segV = 14) {
           let y = v * p.L;
           let z = -(1 - Math.cos(phi)) * cup;
           // czubek i boki czubka wywijają się na zewnątrz
-          const roll = curl * p.L * (Math.pow(v, 3) * 0.55 + Math.pow(v, 2) * u * u * 0.35);
-          z += roll + bow * p.L * Math.sin(Math.PI * v * 0.85);
+          const roll = curl * p.L * (Math.pow(v, 4) * 0.6 + Math.pow(v, 3) * u * u * 0.12);
+          // delikatne falowanie brzegu, jak w prawdziwym płatku
+          const ruffle = 0.02 * p.L * Math.sin(u * 5 + (p.seed ?? 0) * 40) * Math.pow(v, 3) * (0.4 + o);
+          z += roll + ruffle + bow * p.L * Math.sin(Math.PI * v * 0.85);
           y -= roll * 0.35 * v;
           // odchylenie od pionu wokół nasady
           const y2 = y * ct - z * st;
@@ -126,15 +138,15 @@ export function rosePetals({ rings = 5, scale = 1, palette, seed = Math.random }
       const s = seed();
       list.push({
         a: a0 + (k / count) * Math.PI * 2 + (s - 0.5) * 0.25,
-        L: (0.3 + f * 0.3) * scale * (0.94 + s * 0.12),
-        W: (0.3 + f * 0.3) * scale,
-        base: (1 - f) * 0.045 * scale,
+        L: (0.36 + f * 0.24) * scale * (0.94 + s * 0.12),
+        W: (0.4 + f * 0.32) * scale,
+        base: (1 - f) * 0.07 * scale,
         rc: (0.02 + f * 0.035) * scale,
-        ro: (0.05 + f * 0.13) * scale,
+        ro: (0.04 + f * 0.12) * scale,
         tc: -0.34 + f * 0.1,
-        to: 0.3 + f * 0.72 + (s - 0.5) * 0.1,
+        to: 0.05 + Math.pow(f, 2.2) * 1.1 + (s - 0.5) * 0.08,
         cc: (0.07 + f * 0.09) * scale,
-        co: (0.2 + f * 0.35) * scale,
+        co: (0.08 + f * f * 0.45) * scale,
         kc: 0.03 + f * 0.06,
         ko: 0.22 + f * 0.32,
         bc: 0.16 + f * 0.12,
