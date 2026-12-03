@@ -14,7 +14,7 @@ noc: Ciii… coś tu zaraz zakwitnie.
 noc-podpowiedz: dotknij pąka, potem przewiń powoli
 
 # --- 2. Rozkwit o świcie ---
-rozkwit: Z dobrymi ludźmi nawet zwykły dzień zaczyna kwitnąć.
+rozkwit: Nie mogę się doczekać aż Cię zobaczę
 
 # --- 3. Wnętrze róży (najważniejszy napis) ---
 wnetrze: „Dom to nie miejsce, Domem są ludzie, przy których czujesz spokój, zrozumienie i możesz być sobą”
