@@ -4,27 +4,62 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Dla Martyny</title>
-  <meta name="description" content="Ogród, który zakwitł dla Martyny.">
-  <meta name="theme-color" content="#120a2a">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23f59bc8'%3E%3Ccircle cx='16' cy='7' r='6'/%3E%3Ccircle cx='25' cy='14' r='6'/%3E%3Ccircle cx='21' cy='24' r='6'/%3E%3Ccircle cx='11' cy='24' r='6'/%3E%3Ccircle cx='7' cy='14' r='6'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='5' fill='%23ffcf4a'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <meta name="description" content="Róża, która rozkwitła dla Martyny, i ogród, który nigdy nie zwiędnie.">
+  <meta name="theme-color" content="#0b0820">
+  <meta property="og:title" content="Dla Martyny">
+  <meta property="og:description" content="Przewiń powoli.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23e0487a'%3E%3Ccircle cx='16' cy='7' r='6'/%3E%3Ccircle cx='25' cy='14' r='6'/%3E%3Ccircle cx='21' cy='24' r='6'/%3E%3Ccircle cx='11' cy='24' r='6'/%3E%3Ccircle cx='7' cy='14' r='6'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='5' fill='%23ffd27a'/%3E%3C/svg%3E">
+  <link rel="preload" href="/fonts/bodoni-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
-  <canvas id="ogrod" aria-hidden="true"></canvas>
+  <div class="plakat" aria-hidden="true"></div>
+  <canvas id="scena" aria-hidden="true"></canvas>
+  <div class="postep" aria-hidden="true"><span></span></div>
 
-  <main class="kartka">
-    <h1 class="imie" aria-label="Martyno,">
-      <span aria-hidden="true" style="--i:0">M</span><span aria-hidden="true" style="--i:1">a</span><span aria-hidden="true" style="--i:2">r</span><span aria-hidden="true" style="--i:3">t</span><span aria-hidden="true" style="--i:4">y</span><span aria-hidden="true" style="--i:5">n</span><span aria-hidden="true" style="--i:6">o</span><span aria-hidden="true" style="--i:7">,</span>
-    </h1>
-    <p class="zyczenie">ten ogród zakwitł dla Ciebie i&nbsp;nigdy nie zwiędnie.</p>
-    <p class="podpis">Miłosz</p>
-    <div class="sadzenie">
-      <button type="button" id="posadz">Posadź kolejny kwiat</button>
-      <span class="podpowiedz">albo dotknij dowolnego miejsca</span>
-    </div>
+  <main>
+    <section class="akt akt--noc" data-cue="noc">
+      <div class="akt__tekst">
+        <p class="cytat">Wszystko, co piękne, zaczyna się po&nbsp;cichu.</p>
+        <p class="wskazowka">przewiń powoli</p>
+      </div>
+    </section>
+
+    <section class="akt akt--rozkwit" data-cue="rozkwit">
+      <div class="akt__tekst">
+        <p class="cytat">Z&nbsp;każdym dniem przy Tobie rozkwita coś więcej.</p>
+      </div>
+    </section>
+
+    <section class="akt akt--wnetrze" data-cue="wnetrze">
+      <div class="akt__tekst">
+        <h1 class="imie" aria-label="Martyno,">
+          <span aria-hidden="true" style="--i:0">M</span><span aria-hidden="true" style="--i:1">a</span><span aria-hidden="true" style="--i:2">r</span><span aria-hidden="true" style="--i:3">t</span><span aria-hidden="true" style="--i:4">y</span><span aria-hidden="true" style="--i:5">n</span><span aria-hidden="true" style="--i:6">o</span><span aria-hidden="true" style="--i:7">,</span>
+        </h1>
+        <p class="zyczenie">ten ogród zakwitł dla Ciebie i&nbsp;nigdy nie zwiędnie.</p>
+        <p class="podpis">Miłosz</p>
+      </div>
+    </section>
+
+    <section class="akt akt--laka" data-cue="laka">
+      <div class="akt__tekst">
+        <p class="cytat">Każdy kwiat to jeden powód, dla którego się uśmiecham.</p>
+      </div>
+    </section>
+
+    <section class="akt akt--final" data-cue="final">
+      <div class="akt__tekst">
+        <div class="sadzenie">
+          <button type="button" id="posadz">Posadź kolejny kwiat</button>
+          <span class="podpowiedz">albo dotknij ziemi w&nbsp;ogrodzie</span>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <noscript><p class="bez-js">Włącz JavaScript w przeglądarce, żeby zobaczyć kwitnący ogród.</p></noscript>
-  <script src="garden.js"></script>
+  <button type="button" id="pauza" class="pauza" aria-pressed="false">Wstrzymaj ruch</button>
+
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>
